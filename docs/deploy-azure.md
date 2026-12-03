@@ -72,6 +72,23 @@ bash deploy/azure.sh ip
 | Pause billing for compute | `bash deploy/azure.sh stop` (and `start` later) |
 | **Clean up everything** | `bash deploy/azure.sh delete` → deletes the resource group, VM, disk, IP and NSG |
 
+## Continuous deployment (GitHub Actions)
+
+After the VM is running, every push to `main` that passes the tests is deployed automatically:
+
+```bash
+bash deploy/azure.sh ci-key     # creates a dedicated deploy key, installs it on the VM, prints the private key
+bash deploy/azure.sh allow-ci   # GitHub runners have changing IPs: allow SSH (key-only) from the Internet
+```
+
+Then in GitHub → **Settings → Secrets and variables → Actions**:
+- **Variables:** `DEPLOY_HOST` = the VM's public IP, `DEPLOY_USER` = `azureuser`
+- **Secret:** `DEPLOY_SSH_KEY` = the private key printed by `ci-key`
+
+Push any change (or **Actions → CI/CD → Run workflow**). The CD job SSHes in, updates the code, re-runs `setup.sh` and smoke-tests HTTP and raw TCP from the internet. To stop automatic deployments, delete the `DEPLOY_HOST` variable.
+
+**Security trade-off:** `allow-ci` widens SSH from "your IP only" to "anywhere, key only". Password login is disabled on Azure Ubuntu images, so only holders of the deploy key or your key can log in. A stricter alternative is a self-hosted runner, or Azure's `az vm run-command` with a service principal, which needs no open SSH port.
+
 ## Security notes
 
 - **Secrets:** the database password and `SECRET_KEY` are generated on the VM into `.env` (mode 600). `.env` is in `.gitignore`. Only `.env.example` (no real values) is in Git.

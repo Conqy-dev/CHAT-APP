@@ -1,5 +1,7 @@
 # ConqChat
 
+[![CI/CD](https://github.com/Conqy-dev/CHAT-APP/actions/workflows/pipeline.yml/badge.svg)](https://github.com/Conqy-dev/CHAT-APP/actions/workflows/pipeline.yml)
+
 A multi-user, real-time chat application that demonstrates the TCP/IP transport layer (CSC 423 practical assignment). Users chat one-to-one from a **terminal client over raw TCP sockets** (port 5000, newline-delimited JSON) or from a **browser over WebSockets** (port 8000). Both kinds of client share the same accounts and conversations. Messages are stored in **PostgreSQL**.
 
 **Live demo:** http://YOUR-EC2-PUBLIC-IP *(see [Deployment](#deployment))*
@@ -129,6 +131,17 @@ The tests start the real server on a free port with a temporary SQLite database 
 - two users chatting live over WebSockets
 - invalid WebSocket events
 - rejected handshakes (not logged in, or from another website)
+
+## CI/CD pipeline
+
+[`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml) runs on GitHub Actions:
+
+| Stage | Trigger | Steps |
+|---|---|---|
+| **CI** | every push and pull request | fresh Ubuntu runner → install dependencies → syntax checks (Python, shell, JavaScript) → full test suite (41 tests, real server over real TCP sockets) |
+| **CD** | push to `main`, only if CI passed | SSH to the cloud VM → `git reset --hard origin/main` + `deploy/setup.sh` (restarts the systemd service) → **smoke test from the internet**: `GET /health` and a raw TCP `ping` on port 5000 ([`tools/smoke_test.py`](tools/smoke_test.py)) |
+
+CD stays off until configured in **Settings → Secrets and variables → Actions**: variables `DEPLOY_HOST` (VM public IP) and `DEPLOY_USER` (`azureuser`), secret `DEPLOY_SSH_KEY` (created with `bash deploy/azure.sh ci-key`; open SSH to GitHub's runners with `bash deploy/azure.sh allow-ci`).
 
 ## Deployment
 

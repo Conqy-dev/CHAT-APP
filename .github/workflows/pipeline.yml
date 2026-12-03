@@ -1,0 +1,71 @@
+# CI/CD pipeline for ConqChat
+#   CI  (every push and pull request): install, syntax checks, full test suite on a fresh Ubuntu machine
+#   CD  (push to main, only after CI passes): SSH to the cloud VM, pull + re-run setup.sh, then
+#       smoke-test the live server from the internet (HTTP /health and a raw TCP ping on port 5000).
+#
+# CD is switched off until you configure it in GitHub → Settings → Secrets and variables → Actions:
+#   Variables:  DEPLOY_HOST   = public IP of the VM          DEPLOY_USER = azureuser
+#   Secret:     DEPLOY_SSH_KEY = private SSH key that can log in to the VM
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:        # "Run workflow" button in the Actions tab
+
+jobs:
+  test:
+    name: CI - tests and checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"     # same Python as Ubuntu 24.04 on the server
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Syntax checks (Python, shell scripts, JavaScript)
+        run: |
+          python -m compileall -q app client tools tests experiments
+          for f in deploy/*.sh experiments/*.sh; do bash -n "$f"; done
+          node --check static/app.js
+
+      - name: Run the test suite (real server over real TCP sockets)
+        run: python -m pytest -v
+
+  deploy:
+    name: CD - deploy to cloud VM
+    needs: test                                   # only if CI passed
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency: production                       # never two deployments at once
+    environment:
+      name: production
+      url: http://${{ vars.DEPLOY_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH key
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "${{ vars.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Deploy (git pull + setup.sh, which restarts the service)
+        run: |
+          ssh -i ~/.ssh/deploy_key "${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}" \
+            "cd ~/chat-app && git fetch --quiet origin main && git reset --hard origin/main && bash deploy/setup.sh"
+
+      - name: Smoke test from the internet (HTTP + raw TCP)
+        run: python tools/smoke_test.py --host "${{ vars.DEPLOY_HOST }}" --http-port 80 --tcp-port 5000
