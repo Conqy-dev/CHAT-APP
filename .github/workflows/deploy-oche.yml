@@ -38,9 +38,9 @@ jobs:
           script: |
             set -e
             cd ~/oche
-            # Fetch with the VM's GitHub key, then make the server match GitHub exactly
-            # (.env secrets and logs/ are git-ignored, so they are kept)
-            export GIT_SSH_COMMAND="ssh -i ~/.ssh/oche_key -o StrictHostKeyChecking=accept-new"
+            # The repository is public, so fetch over HTTPS: no GitHub key needed on the VM
+            git remote set-url origin https://github.com/${{ github.repository }}.git
+            # Make the server match GitHub exactly (.env secrets, logs/ and data/ are git-ignored, so they are kept)
             git fetch --quiet origin main
             git reset --hard origin/main
             # Install new packages, keep .env, (re)start the conqchat systemd service + nginx, check /health
