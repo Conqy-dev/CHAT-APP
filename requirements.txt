@@ -1,6 +1,6 @@
 fastapi==0.162.0
 uvicorn[standard]==0.54.0
-sqlalchemy==2.1.6
+sqlalchemy==2.0.58
 pwdlib[argon2]==0.3.1
 python-dotenv==1.2.4
 itsdangerous==2.2.0

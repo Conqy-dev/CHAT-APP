@@ -60,7 +60,7 @@ docs/deploy-aws.md        step-by-step AWS deployment guide
 
 ## Running locally
 
-**Requirements:** Python 3.12+. The database is SQLite: a single file, `data/chat.db`, created automatically; nothing to install.
+**Requirements:** Python 3.10+. The database is SQLite: a single file, `data/chat.db`, created automatically; nothing to install.
 
 1. **Configure:** copy `.env.example` to `.env` and fill it in:
    ```ini

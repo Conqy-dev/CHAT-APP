@@ -192,7 +192,7 @@ async def handle_connection(reader: asyncio.StreamReader, writer: asyncio.Stream
             await client.error("Message too large")
     except ConnectionResetError:
         reason = "connection reset by peer (RST received)"
-    except TimeoutError:
+    except (TimeoutError, asyncio.TimeoutError):  # separate classes before Python 3.11
         reason = "timed out (keepalive probes unanswered or client not reading)"
     except OSError as error:
         reason = f"socket error: {error}"
@@ -221,6 +221,6 @@ async def stop_tcp_server(server):
     server.close()  # stop accepting new connections
     for client in list(clients):
         client.writer.close()
-    with suppress(TimeoutError):
+    with suppress(TimeoutError, asyncio.TimeoutError):
         await asyncio.wait_for(server.wait_closed(), 3)
     log.info("TCP chat server stopped")

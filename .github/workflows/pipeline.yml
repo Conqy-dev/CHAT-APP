@@ -10,15 +10,18 @@ on:
 
 jobs:
   test:
-    name: CI - tests and checks
+    name: CI - tests (Python ${{ matrix.python }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ["3.10", "3.12"]     # 3.10 = Ubuntu 22.04 (the Oche VM), 3.12 = Ubuntu 24.04
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"     # same Python as Ubuntu 24.04 on the server
+          python-version: ${{ matrix.python }}
           cache: pip
           cache-dependency-path: requirements*.txt
 
