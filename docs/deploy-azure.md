@@ -1,5 +1,7 @@
 # Deploying ConqChat to Microsoft Azure
 
+> **Live deployment:** http://102.37.98.57 (Azure VM, Ubuntu 22.04, Python 3.10, app in `~/oche`), updated automatically by the **Deploy Oche** GitHub Actions workflow. The steps below show how to create such a VM from scratch with `deploy/azure.sh`.
+
 One Ubuntu virtual machine runs everything. A **Network Security Group (NSG)** is the cloud firewall in front of it.
 
 | Port | Open to | Process on the VM | Purpose |

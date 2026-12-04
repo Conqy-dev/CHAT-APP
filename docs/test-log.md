@@ -87,11 +87,15 @@ DEBUG   TCP 127.0.0.1:7721 read 10 bytes -> 1 complete frame(s), 0 byte(s) buffe
 
 ## 6. Cloud access
 
+Deployed on an Azure VM (Ubuntu 22.04, Python 3.10) at **102.37.98.57**. Tested on 4 Dec 2026 from a laptop in Abuja over the Internet.
+
 | ID | Scenario | Expected | Result |
 |---|---|---|---|
-| C1 | Open `http://<public-ip>` from a phone on mobile data | Login page loads | ⏳ |
-| C2 | Two users on different networks chat through the deployed site | Messages both ways | ⏳ |
-| C3 | `chat_client.py --host <public-ip> --port 5000` from the laptop | `welcome`, login, chat with a browser user | ⏳ |
-| C4 | Port 8000 from the Internet | Connection times out (blocked by the firewall) | ⏳ |
-| C5 | SSH from an IP other than the admin's | Refused | ⏳ |
-| C6 | Disconnect and reconnect a client during the demo | Others unaffected; reconnect resumes | ⏳ |
+| C1 | Open `http://102.37.98.57/`, `/test`, `/health` | Pages load | ✅ 200 OK on all three; `/test` shows Hello World |
+| C2 | Two terminal users chat through the deployed server | Messages both ways | ✅ demo_julius ↔ demo_ada, both directions |
+| C3 | `chat_client.py --host 102.37.98.57 --port 5000` | welcome, login, chat | ✅ handshake 133–453 ms, ping RTT 149–275 ms |
+| C4 | Ports 8000 and 5432 from the Internet | Not reachable | ✅ both refused (RST): uvicorn listens on 127.0.0.1 only; no database port (SQLite) |
+| C5 | SSH (22) | Key-only | ✅ open (needed by the CI/CD deploy); password login disabled |
+| C6 | Disconnect, reconnect, abort during a session | New port, history intact, others unaffected | ✅ reconnect used a new ephemeral port (12022 → 5986), `/history` had both messages, `/crash` sent RST |
+| C7 | CI/CD smoke test from GitHub's servers | HTTP + TCP reachable | ✅ Deploy Oche run green (HTTP /health + TCP ping on 5000) |
+| C8 | Browser users on two networks (phone on mobile data) | Messages both ways | ⏳ manual: add screenshots |

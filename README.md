@@ -4,7 +4,7 @@
 
 A multi-user, real-time chat application that demonstrates the TCP/IP transport layer (CSC 423 practical assignment). Users chat one-to-one from a **terminal client over raw TCP sockets** (port 5000, newline-delimited JSON) or from a **browser over WebSockets** (port 8000). Both kinds of client share the same accounts and conversations. Messages are stored in **SQLite**.
 
-**Live demo:** http://YOUR-EC2-PUBLIC-IP *(see [Deployment](#deployment))*
+**Live demo:** **http://102.37.98.57** (web) · TCP chat: `python client/chat_client.py --host 102.37.98.57 --port 5000` *(see [Deployment](#deployment))*
 
 ## Features
 
@@ -23,23 +23,24 @@ A multi-user, real-time chat application that demonstrates the TCP/IP transport 
 | Frontend | HTML, CSS, vanilla JavaScript (`fetch` + `WebSocket`) |
 | Backend | Python, FastAPI, uvicorn (ASGI server) |
 | Database | SQLite (single file `data/chat.db`) via SQLAlchemy |
-| Deployment | AWS EC2 (Ubuntu), nginx reverse proxy, systemd |
+| Deployment | Microsoft Azure VM (Ubuntu 22.04), nginx reverse proxy, systemd, GitHub Actions CI/CD |
 
 ## Architecture
 
 ```
- Browser A ─┐                         AWS EC2 instance (Ubuntu)
-            │  TCP :80  ┌──────────────────────────────────────────────┐
- Browser B ─┼──────────▶│ nginx ──TCP 127.0.0.1:8000──▶ uvicorn/FastAPI │
-            │  HTTP +   │                                    │          │
-            │  WebSocket│                      file I/O      ▼          │
-            │           │                          SQLite data/chat.db  │
-            │           └──────────────────────────────────────────────┘
-                         Security Group (firewall): only ports 22, 80 open
+ Browser ───TCP :80────┐        Azure VM 102.37.98.57 (Ubuntu 22.04)
+ (HTTP + WebSocket)    │  ┌─────────────────────────────────────────────────┐
+                       └─▶│ nginx ──TCP 127.0.0.1:8000──▶ uvicorn/FastAPI   │
+ Terminal client ─TCP :5000──────────────────────────▶  TCP chat server    │
+ (chat_client.py)         │                                 │ file I/O      │
+                          │                         SQLite data/chat.db     │
+                          └─────────────────────────────────────────────────┘
+                      Firewall: 80, 5000 and 22 (SSH, key-only) accept connections
 ```
 
 - **HTTP** (request/response) is used for login, search, conversations and loading history.
 - **WebSocket** (one long-lived TCP connection per browser tab) is used to send and receive chat messages instantly. The server pushes new messages without the client asking.
+- **Raw TCP on port 5000** (newline-delimited JSON) is used by the terminal client; terminal and browser users can chat with each other.
 
 ## Project structure
 
@@ -55,7 +56,7 @@ app/
 static/                   frontend: index.html, style.css, app.js
 tests/                    end-to-end tests (real server over TCP)
 deploy/                   nginx config, systemd service, server setup script
-docs/deploy-aws.md        step-by-step AWS deployment guide
+docs/deploy-azure.md      step-by-step Azure deployment guide
 ```
 
 ## Running locally
@@ -141,23 +142,26 @@ CD is skipped until these repository **secrets** exist (**Settings → Secrets a
 
 ## Deployment
 
-The app is deployed on a single **AWS EC2** Ubuntu server:
+The app runs on a **Microsoft Azure virtual machine** (Ubuntu 22.04, Python 3.10) at **http://102.37.98.57**:
 
-- **nginx** listens publicly on port 80 and forwards requests (including WebSocket upgrades) to **uvicorn**, which listens privately on `127.0.0.1:8000`.
-- **systemd** keeps the app running.
-- **SQLite** stores everything in `data/chat.db` on the same server (no database server or port).
+- **nginx** listens publicly on port 80 and forwards requests (including WebSocket upgrades) to **uvicorn** on `127.0.0.1:8000` (not reachable from outside).
+- The **TCP chat server** listens on `0.0.0.0:5000` for terminal clients.
+- **systemd** (service `conqchat`) keeps the app running and restarts it after a crash.
+- **SQLite** stores everything in `data/chat.db` (no database server or port).
 
-Short version, on a fresh Ubuntu 24.04 EC2 instance with ports 22 and 80 open:
+**Automatic deployment:** every push to `main` that passes CI is deployed by the **Deploy Oche** workflow (see [CI/CD pipeline](#cicd-pipeline)).
+
+**Manual setup on a fresh Ubuntu server** (ports 22, 80 and 5000 allowed in the cloud firewall):
 
 ```bash
-git clone https://github.com/Conqy-dev/CHAT-APP.git chat-app
-cd chat-app
+git clone https://github.com/Conqy-dev/CHAT-APP.git oche
+cd oche
 bash deploy/setup.sh
 ```
 
-The script installs everything, creates the database and secrets, starts the service and prints the public URL. Full instructions, with AWS Console steps, screenshots to take and troubleshooting, are in **[docs/deploy-aws.md](docs/deploy-aws.md)**.
+The script installs everything, writes the secrets, starts the service and prints the public URL. Full instructions, costs, firewall rules and troubleshooting are in **[docs/deploy-azure.md](docs/deploy-azure.md)**.
 
-**To update:** `cd ~/chat-app && git pull && bash deploy/setup.sh`
+**Check a deployment from anywhere:** `python tools/smoke_test.py --host 102.37.98.57`
 
 ## API reference
 
