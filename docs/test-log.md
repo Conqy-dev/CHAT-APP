@@ -98,4 +98,5 @@ Deployed on an Azure VM (Ubuntu 22.04, Python 3.10) at **102.37.98.57**. Tested 
 | C5 | SSH (22) | Key-only | ✅ open (needed by the CI/CD deploy); password login disabled |
 | C6 | Disconnect, reconnect, abort during a session | New port, history intact, others unaffected | ✅ reconnect used a new ephemeral port (12022 → 5986), `/history` had both messages, `/crash` sent RST |
 | C7 | CI/CD smoke test from GitHub's servers | HTTP + TCP reachable | ✅ Deploy Oche run green (HTTP /health + TCP ping on 5000) |
-| C8 | Browser users on two networks (phone on mobile data) | Messages both ways | ⏳ manual: add screenshots |
+| C8 | Two browser users on http://102.37.98.57 (two separate sessions, laptop over the Internet) | Messages both ways, live | ✅ screenshot `docs/report/screenshots/fig_deployed_two_users.png`, recordings in `docs/demo/` |
+| C9 | Browser users on two different networks (phone on mobile data) | Messages both ways | ⏳ manual |
