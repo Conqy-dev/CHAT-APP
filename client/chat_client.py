@@ -168,6 +168,7 @@ def main():
         client.sock.close()
     except OSError:
         pass
+    sys.stdout.flush()  # os._exit skips Python's cleanup, so flush printed output first
     os._exit(0)
 
 
