@@ -1,6 +1,6 @@
 # ConqChat
 
-[![CI/CD](https://github.com/Conqy-dev/CHAT-APP/actions/workflows/pipeline.yml/badge.svg)](https://github.com/Conqy-dev/CHAT-APP/actions/workflows/pipeline.yml)
+[![CI](https://github.com/Conqy-dev/CHAT-APP/actions/workflows/pipeline.yml/badge.svg)](https://github.com/Conqy-dev/CHAT-APP/actions/workflows/pipeline.yml) [![Deploy](https://github.com/Conqy-dev/CHAT-APP/actions/workflows/deploy-oche.yml/badge.svg)](https://github.com/Conqy-dev/CHAT-APP/actions/workflows/deploy-oche.yml)
 
 A multi-user, real-time chat application that demonstrates the TCP/IP transport layer (CSC 423 practical assignment). Users chat one-to-one from a **terminal client over raw TCP sockets** (port 5000, newline-delimited JSON) or from a **browser over WebSockets** (port 8000). Both kinds of client share the same accounts and conversations. Messages are stored in **PostgreSQL**.
 
@@ -134,14 +134,14 @@ The tests start the real server on a free port with a temporary SQLite database 
 
 ## CI/CD pipeline
 
-[`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml) runs on GitHub Actions:
+Two GitHub Actions workflows: [`pipeline.yml`](.github/workflows/pipeline.yml) (**CI**) and [`deploy-oche.yml`](.github/workflows/deploy-oche.yml) (**Deploy Oche**, CD):
 
 | Stage | Trigger | Steps |
 |---|---|---|
 | **CI** | every push and pull request | fresh Ubuntu runner → install dependencies → syntax checks (Python, shell, JavaScript) → full test suite (41 tests, real server over real TCP sockets) |
-| **CD** | push to `main`, only if CI passed | SSH to the cloud VM → `git reset --hard origin/main` + `deploy/setup.sh` (restarts the systemd service) → **smoke test from the internet**: `GET /health` and a raw TCP `ping` on port 5000 ([`tools/smoke_test.py`](tools/smoke_test.py)) |
+| **CD** | CI finished successfully on `main` (or manual run) | SSH to the cloud VM (`appleboy/ssh-action`) → clone on first run, `git reset --hard origin/main`, `deploy/setup.sh` (restarts the systemd service) → **smoke test from the internet**: `GET /health` and a raw TCP `ping` on port 5000 ([`tools/smoke_test.py`](tools/smoke_test.py)) |
 
-CD stays off until configured in **Settings → Secrets and variables → Actions**: variables `DEPLOY_HOST` (VM public IP) and `DEPLOY_USER` (`azureuser`), secret `DEPLOY_SSH_KEY` (created with `bash deploy/azure.sh ci-key`; open SSH to GitHub's runners with `bash deploy/azure.sh allow-ci`).
+CD is skipped until these repository **secrets** exist (**Settings → Secrets and variables → Actions**): `VM_HOST` (VM public IP), `VM_USER` (e.g. `azureuser`), `VM_SSH_KEY` (private key, created with `bash deploy/azure.sh ci-key`; open SSH to GitHub's runners with `bash deploy/azure.sh allow-ci`).
 
 ## Deployment
 

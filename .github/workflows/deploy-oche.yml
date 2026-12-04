@@ -1,0 +1,55 @@
+# CD: deploy ConqChat to the cloud VM after the CI workflow has passed on main.
+#
+# Needs three repository secrets (GitHub → Settings → Secrets and variables → Actions):
+#   VM_HOST     public IP of the VM          VM_USER   SSH user, e.g. azureuser
+#   VM_SSH_KEY  private SSH key allowed to log in to the VM
+# Until VM_HOST is set, the deploy steps are skipped (the run shows as successful, nothing deployed).
+name: Deploy Oche
+
+on:
+  workflow_run:               # start when the CI workflow finishes on main...
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:          # ...or manually from the Actions tab
+
+concurrency: deploy-oche      # never two deployments at the same time
+
+jobs:
+  deploy:
+    # ...and only if CI passed (a manual run skips this check)
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CONFIGURED: ${{ secrets.VM_HOST != '' }}
+    steps:
+      - name: Deployment not configured yet
+        if: env.CONFIGURED != 'true'
+        run: echo "::notice::VM_HOST secret is not set, so nothing was deployed."
+
+      - name: Pull and restart Oche (ConqChat)
+        if: env.CONFIGURED == 'true'
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ${{ secrets.VM_USER }}
+          key: ${{ secrets.VM_SSH_KEY }}
+          script: |
+            set -e
+            # First deployment: clone the (public) repository
+            [ -d ~/chat-app/.git ] || git clone https://github.com/${{ github.repository }}.git ~/chat-app
+            cd ~/chat-app
+            # Make the server match GitHub exactly (.env secrets and logs/ are git-ignored, so they are kept)
+            git fetch --quiet origin main
+            git reset --hard origin/main
+            # Install new packages, keep .env, restart the conqchat service + nginx, check /health
+            bash deploy/setup.sh
+
+      - name: Get the smoke-test script
+        if: env.CONFIGURED == 'true'
+        uses: actions/checkout@v4
+
+      - name: Smoke test from the internet (HTTP /health + raw TCP ping on port 5000)
+        if: env.CONFIGURED == 'true'
+        run: python3 tools/smoke_test.py --host "${{ secrets.VM_HOST }}" --http-port 80 --tcp-port 5000

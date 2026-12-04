@@ -62,7 +62,7 @@ ci-key)
     # A dedicated key for the GitHub Actions CD job (separate from your personal key, revocable on its own)
     [ -f ~/.ssh/conqchat_ci ] || ssh-keygen -q -t ed25519 -N "" -C conqchat-ci -f ~/.ssh/conqchat_ci
     on_vm "grep -qF '$(cat ~/.ssh/conqchat_ci.pub)' ~/.ssh/authorized_keys || echo '$(cat ~/.ssh/conqchat_ci.pub)' >> ~/.ssh/authorized_keys"
-    echo "Deploy key installed on the VM. Paste the PRIVATE key below into GitHub secret DEPLOY_SSH_KEY:"
+    echo "Deploy key installed on the VM. Paste the PRIVATE key below into GitHub secret VM_SSH_KEY:"
     cat ~/.ssh/conqchat_ci
     ;;
 allow-ci)

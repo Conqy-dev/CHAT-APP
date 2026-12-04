@@ -81,11 +81,12 @@ bash deploy/azure.sh ci-key     # creates a dedicated deploy key, installs it on
 bash deploy/azure.sh allow-ci   # GitHub runners have changing IPs: allow SSH (key-only) from the Internet
 ```
 
-Then in GitHub → **Settings → Secrets and variables → Actions**:
-- **Variables:** `DEPLOY_HOST` = the VM's public IP, `DEPLOY_USER` = `azureuser`
-- **Secret:** `DEPLOY_SSH_KEY` = the private key printed by `ci-key`
+Then in GitHub → **Settings → Secrets and variables → Actions → New repository secret**:
+- `VM_HOST` = the VM's public IP
+- `VM_USER` = `azureuser`
+- `VM_SSH_KEY` = the private key printed by `ci-key`
 
-Push any change (or **Actions → CI/CD → Run workflow**). The CD job SSHes in, updates the code, re-runs `setup.sh` and smoke-tests HTTP and raw TCP from the internet. To stop automatic deployments, delete the `DEPLOY_HOST` variable.
+Push any change: the **CI** workflow tests it, and when it passes on `main` the **Deploy Oche** workflow SSHes in, updates `~/chat-app`, re-runs `setup.sh` and smoke-tests HTTP and raw TCP from the internet (or run it from **Actions → Deploy Oche → Run workflow**). To stop automatic deployments, delete the `VM_HOST` secret.
 
 **Security trade-off:** `allow-ci` widens SSH from "your IP only" to "anywhere, key only". Password login is disabled on Azure Ubuntu images, so only holders of the deploy key or your key can log in. A stricter alternative is a self-hosted runner, or Azure's `az vm run-command` with a service principal, which needs no open SSH port.
 

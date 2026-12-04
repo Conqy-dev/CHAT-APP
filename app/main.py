@@ -3,7 +3,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 from fastapi import Depends, FastAPI, Query, Request, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
@@ -70,6 +70,11 @@ def log_in(request: Request, user: User, message: str):
 @app.get("/")
 def home():
     return FileResponse(INDEX_FILE, media_type="text/html")
+
+
+@app.get("/test", response_class=HTMLResponse)
+def test_page():
+    return "<!DOCTYPE html><html><head><title>Test</title></head><body><h1>Hello World</h1></body></html>"
 
 
 @app.get("/health")
