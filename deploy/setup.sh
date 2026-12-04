@@ -7,24 +7,25 @@ set -euo pipefail
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_USER="$(whoami)"
 
-echo "==> 1/5 Installing system packages (Python, nginx, PostgreSQL)"
+echo "==> 1/5 Installing system packages (Python, nginx)"
 sudo apt-get update -y
-sudo apt-get install -y python3-venv python3-pip nginx postgresql openssl
+sudo apt-get install -y python3-venv python3-pip nginx openssl
 
-echo "==> 2/5 Creating database and .env (first run only)"
+echo "==> 2/5 Writing .env (first run only); database = SQLite file data/chat.db"
+mkdir -p "$APP_DIR/data"
 if [ ! -f "$APP_DIR/.env" ]; then
-    DB_PASSWORD="$(openssl rand -hex 16)"
-    (cd /tmp && sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE USER conqchat WITH PASSWORD '$DB_PASSWORD';")
-    (cd /tmp && sudo -u postgres createdb -O conqchat private_chat)
-    cat > "$APP_DIR/.env" <<EOF
+    cat > "$APP_DIR/.env" <<ENVFILE
 SECRET_KEY=$(openssl rand -hex 32)
-DATABASE_URL=postgresql+psycopg://conqchat:$DB_PASSWORD@localhost:5432/private_chat
+DATABASE_URL=sqlite:///data/chat.db
 COOKIE_SECURE=false
 TCP_HOST=0.0.0.0
 TCP_PORT=5000
 LOG_FILE=logs/server.log
-EOF
+ENVFILE
     chmod 600 "$APP_DIR/.env"   # only this user can read the secrets
+elif grep -q '^DATABASE_URL=postgresql' "$APP_DIR/.env"; then
+    sed -i 's|^DATABASE_URL=postgresql.*|DATABASE_URL=sqlite:///data/chat.db|' "$APP_DIR/.env"
+    echo "    switched DATABASE_URL from PostgreSQL to SQLite"
 else
     echo "    .env already exists, keeping it"
 fi

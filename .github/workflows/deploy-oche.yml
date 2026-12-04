@@ -37,13 +37,13 @@ jobs:
           key: ${{ secrets.VM_SSH_KEY }}
           script: |
             set -e
-            # First deployment: clone the (public) repository
-            [ -d ~/chat-app/.git ] || git clone https://github.com/${{ github.repository }}.git ~/chat-app
-            cd ~/chat-app
-            # Make the server match GitHub exactly (.env secrets and logs/ are git-ignored, so they are kept)
+            cd ~/oche
+            # Fetch with the VM's GitHub key, then make the server match GitHub exactly
+            # (.env secrets and logs/ are git-ignored, so they are kept)
+            export GIT_SSH_COMMAND="ssh -i ~/.ssh/oche_key -o StrictHostKeyChecking=accept-new"
             git fetch --quiet origin main
             git reset --hard origin/main
-            # Install new packages, keep .env, restart the conqchat service + nginx, check /health
+            # Install new packages, keep .env, (re)start the conqchat systemd service + nginx, check /health
             bash deploy/setup.sh
 
       - name: Get the smoke-test script

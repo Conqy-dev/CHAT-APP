@@ -7,14 +7,14 @@ One Ubuntu virtual machine runs everything. A **Network Security Group (NSG)** i
 | 22/TCP | **Admin's IP only** | sshd | Administration |
 | 80/TCP | Internet | nginx → uvicorn `127.0.0.1:8000` | Web app (HTTP + WebSocket) |
 | 5000/TCP | Internet | ConqChat TCP server `0.0.0.0:5000` | Terminal clients (raw TCP, NDJSON) |
-| 8000, 5432 | **not opened** | uvicorn, PostgreSQL | Reachable only from inside the VM |
+| 8000 | **not opened** | uvicorn | Reachable only from inside the VM (SQLite is a file, so the database has no port at all) |
 
 ## Why these Azure services
 
 - **Azure Virtual Machine (Ubuntu 24.04, `Standard_B1s`)**: full control of the operating system, which the assignment needs. You can see listening sockets (`ss -tlnp`), capture packets (`tcpdump`), inject loss (`tc netem`) and open a raw TCP port. Platform services such as App Service accept only HTTP and can't expose raw TCP port 5000. B1s is the smallest general-purpose size (1 vCPU, 1 GiB RAM), which is enough for a class chat server.
 - **Network Security Group**: a stateful firewall. Only the three ports above are allowed in, and SSH is limited to one IP address.
 - **Standard static public IP**: the address doesn't change when the VM restarts, so the URL in the report stays valid.
-- **PostgreSQL on the same VM** (not Azure Database for PostgreSQL): no extra cost, and the database port never leaves the machine.
+- **SQLite on the VM's disk** (not a managed database): no extra cost, nothing to install, and no database port to secure.
 
 ## Before you start: eligibility and cost
 
@@ -46,8 +46,8 @@ This runs, in order:
 2. `az vm create`: Ubuntu 24.04 B1s, SSH key authentication (no password), Standard static IP, **no inbound rules**.
 3. `az network nsg rule create` ×3: SSH from your current public IP only, then 80 and 5000 from the Internet.
 4. SSH into the VM, `git clone` this repository, and run [`deploy/setup.sh`](../deploy/setup.sh). That script:
-   - installs Python, nginx and PostgreSQL
-   - creates the database user with a random password
+   - installs Python and nginx (the SQLite database file is created automatically)
+   - creates the SQLite data folder
    - writes `.env` with a random `SECRET_KEY` (`chmod 600`, never committed)
    - installs the **systemd** service and the nginx reverse proxy
 5. Prints the web URL and the TCP client command.
@@ -86,14 +86,14 @@ Then in GitHub → **Settings → Secrets and variables → Actions → New repo
 - `VM_USER` = `azureuser`
 - `VM_SSH_KEY` = the private key printed by `ci-key`
 
-Push any change: the **CI** workflow tests it, and when it passes on `main` the **Deploy Oche** workflow SSHes in, updates `~/chat-app`, re-runs `setup.sh` and smoke-tests HTTP and raw TCP from the internet (or run it from **Actions → Deploy Oche → Run workflow**). To stop automatic deployments, delete the `VM_HOST` secret.
+Push any change: the **CI** workflow tests it, and when it passes on `main` the **Deploy Oche** workflow SSHes in, updates `~/oche`, re-runs `setup.sh` and smoke-tests HTTP and raw TCP from the internet (or run it from **Actions → Deploy Oche → Run workflow**). To stop automatic deployments, delete the `VM_HOST` secret.
 
 **Security trade-off:** `allow-ci` widens SSH from "your IP only" to "anywhere, key only". Password login is disabled on Azure Ubuntu images, so only holders of the deploy key or your key can log in. A stricter alternative is a self-hosted runner, or Azure's `az vm run-command` with a service principal, which needs no open SSH port.
 
 ## Security notes
 
 - **Secrets:** the database password and `SECRET_KEY` are generated on the VM into `.env` (mode 600). `.env` is in `.gitignore`. Only `.env.example` (no real values) is in Git.
-- **Least exposure:** the database (5432) and the app server (8000) listen on `127.0.0.1` and have no NSG rule. SSH accepts keys only, from one IP.
+- **Least exposure:** the app server (8000) listens on `127.0.0.1` and has no NSG rule; the SQLite database is a local file with no network port. SSH accepts keys only, from one IP.
 - **TLS:** **not used.** Traffic on ports 80 and 5000 is plaintext, so packet captures show the JSON, and test accounts must use throwaway passwords. HTTPS needs a domain name for a trusted certificate, and the raw TCP protocol would need `ssl.wrap_socket` plus a client trust store. Both are listed under limitations. With a domain, adding [Caddy](https://caddyserver.com/) or `certbot --nginx` would enable HTTPS on 443 without code changes.
 
 ## Running the TCP experiments on the VM

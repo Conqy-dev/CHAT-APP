@@ -36,3 +36,6 @@ node_modules/
 
 # Personal study notes (not part of the submission)
 study/
+
+# SQLite database
+data/

@@ -131,9 +131,9 @@ const body = [
   GAP(),
   H1("3. SYSTEM ARCHITECTURE"),
   H2("3.1 Overview"),
-  P("ConqChat is a client-server system. One server process runs an asyncio event loop that listens on two TCP ports at the same time: **port 5000** for the raw TCP chat protocol used by the terminal client, and **port 8000** for the web interface (HTTP and WebSocket). Both entry points share the same chat logic, the same PostgreSQL database and the same registry of live connections, so a user in a terminal can chat with a user in a browser."),
+  P("ConqChat is a client-server system. One server process runs an asyncio event loop that listens on two TCP ports at the same time: **port 5000** for the raw TCP chat protocol used by the terminal client, and **port 8000** for the web interface (HTTP and WebSocket). Both entry points share the same chat logic, the same SQLite database and the same registry of live connections, so a user in a terminal can chat with a user in a browser."),
   IMG("docs/diagrams/application-architecture.png", 5.6, 3.36),
-  CAPTION("Figure 1: Application architecture. Every arrow is a TCP connection."),
+  CAPTION("Figure 1: Application architecture. Client arrows are TCP connections; the SQLite database is a local file."),
   H2("3.2 Data Model"),
   P("There are three tables. **users** (id, unique username, Argon2 password hash, created_at), **conversations** (id, user_one_id, user_two_id, created_at, with a uniqueness constraint so a pair of users has exactly one conversation, and the smaller id always stored first) and **messages** (id, conversation_id, sender_id, content, created_at, read_at). An index on (conversation_id, id) makes loading recent history fast."),
 
@@ -286,13 +286,13 @@ read 10 bytes -> 1 complete frame(s), 0 byte(s) buffered    (newline arrives: on
 
   H1("8. CLOUD DEPLOYMENT DESIGN"),
   P("The deployment has been designed and scripted but not yet run, because none of the available cloud accounts permitted creating a virtual machine at the time of writing (Section 9.1). This chapter describes the prepared design."),
-  P("**Service choice.** A single small Linux virtual machine (1 vCPU, 1 GB RAM, Ubuntu 24.04) on AWS, Azure or Google Cloud. A VM was chosen over platform services because the chat server needs a **raw TCP port (5000)**, which HTTP-only platforms cannot expose, and full OS access is useful for `tcpdump` and `tc netem`. `deploy/setup.sh` installs Python, nginx and PostgreSQL, creates the database, writes the secrets and starts the app as a **systemd** service in one command."),
+  P("**Service choice.** A single small Linux virtual machine (1 vCPU, 1 GB RAM, Ubuntu 24.04) on AWS, Azure or Google Cloud. A VM was chosen over platform services because the chat server needs a **raw TCP port (5000)**, which HTTP-only platforms cannot expose, and full OS access is useful for `tcpdump` and `tc netem`. `deploy/setup.sh` installs Python and nginx, creates the SQLite data folder, writes the secrets and starts the app as a **systemd** service in one command."),
   TABLE([1.1, 1.6, 4.3], [
     ["Port", "Open to", "Purpose"],
     ["22/TCP", "Administrator's IP only", "SSH administration (key authentication, no passwords)"],
     ["80/TCP", "Internet", "nginx reverse proxy to the web app (HTTP + WebSocket upgrade)"],
     ["5000/TCP", "Internet", "Raw TCP chat server for terminal clients"],
-    ["8000, 5432", "Closed", "uvicorn and PostgreSQL listen on 127.0.0.1 only and are never exposed"],
+    ["8000", "Closed", "uvicorn listens on 127.0.0.1 only; the SQLite database is a local file with no network port"],
   ]),
   GAP(),
   P("**Secrets.** The database password and session key are generated on the server into a `.env` file readable only by the app user (mode 600); `.env` is excluded from Git and only `.env.example` is committed. **TLS.** Not used: a trusted certificate requires a domain name, so traffic on ports 80 and 5000 would be plaintext, which is why only throwaway test accounts are used. With a domain, Caddy or `certbot --nginx` would add HTTPS on port 443, and the TCP socket could be wrapped with Python's `ssl` module. **Operation.** `sudo systemctl start|restart|stop conqchat`; updates with `git pull && bash deploy/setup.sh`; cleanup by deleting the VM (or its resource group/project) and its static IP. **Cost.** Free-tier eligible on new accounts; otherwise about US$7–14 per month (≈ US$0.25–0.45 per day) on pay-as-you-go, controlled with a US$5 budget alert and by deleting the resources after assessment."),

@@ -6,7 +6,7 @@
   </defs>
   <rect width="1200" height="720" fill="#ffffff"/>
   <text x="600" y="38" text-anchor="middle" font-size="24" font-weight="bold" fill="#111">ConqChat: Application Architecture</text>
-  <text x="600" y="62" text-anchor="middle" font-size="14" fill="#555">Every arrow is a TCP connection. The label gives the protocol, the framing and the server port.</text>
+  <text x="600" y="62" text-anchor="middle" font-size="14" fill="#555">Arrows between clients and server are TCP connections (label = protocol and port); the SQLite database is a local file.</text>
 
   <!-- Clients -->
   <text x="130" y="105" text-anchor="middle" font-size="16" font-weight="bold" fill="#1b5e20">CLIENTS</text>
@@ -74,8 +74,8 @@
 
   <!-- Database -->
   <rect x="960" y="250" width="210" height="150" rx="10" fill="#fce4ec" stroke="#ad1457" stroke-width="2"/>
-  <text x="1065" y="282" text-anchor="middle" font-size="16" font-weight="bold">PostgreSQL</text>
-  <text x="1065" y="305" text-anchor="middle" font-size="13">port 5432 (localhost)</text>
+  <text x="1065" y="282" text-anchor="middle" font-size="16" font-weight="bold">SQLite</text>
+  <text x="1065" y="305" text-anchor="middle" font-size="13">file data/chat.db</text>
   <text x="1065" y="333" text-anchor="middle" font-size="13">users</text>
   <text x="1065" y="353" text-anchor="middle" font-size="13">conversations</text>
   <text x="1065" y="373" text-anchor="middle" font-size="13">messages</text>
@@ -97,5 +97,5 @@
   <path d="M630 370 C 615 372, 612 380, 602 385" fill="none" stroke="#1565c0" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arrow)"/>
 
   <line x1="865" y1="195" x2="958" y2="300" stroke="#ad1457" stroke-width="2" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
-  <text x="1065" y="240" text-anchor="middle" font-size="12" fill="#ad1457">SQL over TCP :5432</text>
+  <text x="1065" y="240" text-anchor="middle" font-size="12" fill="#ad1457">file I/O (no network port)</text>
 </svg>

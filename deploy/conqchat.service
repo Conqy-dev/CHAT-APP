@@ -2,7 +2,7 @@
 # __APP_DIR__ and __USER__ are filled in by setup.sh.
 [Unit]
 Description=ConqChat (FastAPI + uvicorn)
-After=network.target postgresql.service
+After=network.target
 
 [Service]
 User=__USER__

@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 load_dotenv()  # read settings from the .env file (real environment variables take priority)
 
 SECRET_KEY = os.getenv("SECRET_KEY")
-DATABASE_URL = os.getenv("DATABASE_URL")
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///data/chat.db")  # SQLite file, created automatically
 COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 
 # Raw TCP chat server (runs inside the same process as the web app)
@@ -20,8 +20,6 @@ LOG_FILE = os.getenv("LOG_FILE", "logs/server.log")
 
 if not SECRET_KEY:
     raise RuntimeError("SECRET_KEY is missing from .env")
-if not DATABASE_URL:
-    raise RuntimeError("DATABASE_URL is missing from .env")
 
 
 def setup_logging():

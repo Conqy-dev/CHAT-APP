@@ -92,6 +92,6 @@ DEBUG   TCP 127.0.0.1:7721 read 10 bytes -> 1 complete frame(s), 0 byte(s) buffe
 | C1 | Open `http://<public-ip>` from a phone on mobile data | Login page loads | ⏳ |
 | C2 | Two users on different networks chat through the deployed site | Messages both ways | ⏳ |
 | C3 | `chat_client.py --host <public-ip> --port 5000` from the laptop | `welcome`, login, chat with a browser user | ⏳ |
-| C4 | Port 8000 and 5432 from the Internet | Connection times out (blocked by the firewall) | ⏳ |
+| C4 | Port 8000 from the Internet | Connection times out (blocked by the firewall) | ⏳ |
 | C5 | SSH from an IP other than the admin's | Refused | ⏳ |
 | C6 | Disconnect and reconnect a client during the demo | Others unaffected; reconnect resumes | ⏳ |

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Conqy-dev/CHAT-APP/actions/workflows/pipeline.yml/badge.svg)](https://github.com/Conqy-dev/CHAT-APP/actions/workflows/pipeline.yml) [![Deploy](https://github.com/Conqy-dev/CHAT-APP/actions/workflows/deploy-oche.yml/badge.svg)](https://github.com/Conqy-dev/CHAT-APP/actions/workflows/deploy-oche.yml)
 
-A multi-user, real-time chat application that demonstrates the TCP/IP transport layer (CSC 423 practical assignment). Users chat one-to-one from a **terminal client over raw TCP sockets** (port 5000, newline-delimited JSON) or from a **browser over WebSockets** (port 8000). Both kinds of client share the same accounts and conversations. Messages are stored in **PostgreSQL**.
+A multi-user, real-time chat application that demonstrates the TCP/IP transport layer (CSC 423 practical assignment). Users chat one-to-one from a **terminal client over raw TCP sockets** (port 5000, newline-delimited JSON) or from a **browser over WebSockets** (port 8000). Both kinds of client share the same accounts and conversations. Messages are stored in **SQLite**.
 
 **Live demo:** http://YOUR-EC2-PUBLIC-IP *(see [Deployment](#deployment))*
 
@@ -11,7 +11,7 @@ A multi-user, real-time chat application that demonstrates the TCP/IP transport 
 - Register, log in and log out (passwords hashed with Argon2; signed session cookie)
 - Search users and start a private conversation
 - Real-time delivery to every open device of both users over WebSockets
-- Message history with paging, stored in PostgreSQL
+- Message history with paging, stored in SQLite
 - Automatic reconnection when the connection drops
 - The last open conversation is reopened after a page refresh
 - Responsive layout for desktop and mobile
@@ -22,7 +22,7 @@ A multi-user, real-time chat application that demonstrates the TCP/IP transport 
 |---|---|
 | Frontend | HTML, CSS, vanilla JavaScript (`fetch` + `WebSocket`) |
 | Backend | Python, FastAPI, uvicorn (ASGI server) |
-| Database | PostgreSQL via SQLAlchemy |
+| Database | SQLite (single file `data/chat.db`) via SQLAlchemy |
 | Deployment | AWS EC2 (Ubuntu), nginx reverse proxy, systemd |
 
 ## Architecture
@@ -32,8 +32,8 @@ A multi-user, real-time chat application that demonstrates the TCP/IP transport 
             │  TCP :80  ┌──────────────────────────────────────────────┐
  Browser B ─┼──────────▶│ nginx ──TCP 127.0.0.1:8000──▶ uvicorn/FastAPI │
             │  HTTP +   │                                    │          │
-            │  WebSocket│                      TCP :5432     ▼          │
-            │           │                                PostgreSQL     │
+            │  WebSocket│                      file I/O      ▼          │
+            │           │                          SQLite data/chat.db  │
             │           └──────────────────────────────────────────────┘
                          Security Group (firewall): only ports 22, 80 open
 ```
@@ -60,29 +60,25 @@ docs/deploy-aws.md        step-by-step AWS deployment guide
 
 ## Running locally
 
-**Requirements:** Python 3.12+ and PostgreSQL.
+**Requirements:** Python 3.12+. The database is SQLite: a single file, `data/chat.db`, created automatically; nothing to install.
 
-1. **Create a database** (in `psql` or pgAdmin):
-   ```sql
-   CREATE DATABASE private_chat;
-   ```
-2. **Configure:** copy `.env.example` to `.env` and fill it in:
+1. **Configure:** copy `.env.example` to `.env` and fill it in:
    ```ini
    SECRET_KEY=<random string>   # generate: python -c "import secrets; print(secrets.token_hex(32))"
-   DATABASE_URL=postgresql+psycopg://postgres:<your-password>@localhost:5432/private_chat
+   DATABASE_URL=sqlite:///data/chat.db   # optional: this is the default
    COOKIE_SECURE=false          # true only when served over HTTPS
    ```
-3. **Install** (Windows PowerShell; on macOS/Linux use `source .venv/bin/activate`):
+2. **Install** (Windows PowerShell; on macOS/Linux use `source .venv/bin/activate`):
    ```powershell
    python -m venv .venv
    .venv\Scripts\activate
    pip install -r requirements.txt
    ```
-4. **Run:**
+3. **Run:**
    ```powershell
    uvicorn app.main:app --reload
    ```
-5. Open **http://127.0.0.1:8000**. Tables are created automatically on first start. To chat with yourself, use a second browser or an Incognito window and log in as another user.
+4. Open **http://127.0.0.1:8000**. Tables are created automatically on first start. To chat with yourself, use a second browser or an Incognito window and log in as another user.
 
 ## Terminal (raw TCP) client
 
@@ -122,7 +118,7 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-The tests start the real server on a free port with a temporary SQLite database (your PostgreSQL data is untouched) and connect over real TCP sockets. They cover:
+The tests start the real server on a free port with a temporary SQLite database (your `data/chat.db` is untouched) and connect over real TCP sockets. They cover:
 
 - accounts and validation rules
 - search
@@ -149,7 +145,7 @@ The app is deployed on a single **AWS EC2** Ubuntu server:
 
 - **nginx** listens publicly on port 80 and forwards requests (including WebSocket upgrades) to **uvicorn**, which listens privately on `127.0.0.1:8000`.
 - **systemd** keeps the app running.
-- **PostgreSQL** runs on the same server.
+- **SQLite** stores everything in `data/chat.db` on the same server (no database server or port).
 
 Short version, on a fresh Ubuntu 24.04 EC2 instance with ports 22 and 80 open:
 
